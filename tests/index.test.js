@@ -45,7 +45,7 @@ describe("decode does not mutate input", () => {
   });
 });
 
-describe("decode leaves finite struct offsets", () => {
+describe("decode keeps struct offsets within the file", () => {
   it.each(passingImages)("%s", (image) => {
     const buffer = fs.readFileSync(`${__dirname}/images/${image}`);
     const setup = vi.spyOn(Struct.prototype, "_setup");
@@ -56,6 +56,6 @@ describe("decode leaves finite struct offsets", () => {
     setup.mockRestore();
 
     expect(offsets.length).toBeGreaterThan(0);
-    expect(offsets.every(Number.isFinite)).toBe(true);
+    expect(Math.max(...offsets)).toBeLessThanOrEqual(buffer.length);
   });
 });
