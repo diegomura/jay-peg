@@ -1,7 +1,8 @@
 import fs from "fs";
 import url from "url";
 import path from "path";
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
+import { Struct } from "restructure";
 
 import JPEG from "../src";
 
@@ -41,5 +42,20 @@ describe("decode does not mutate input", () => {
     JPEG.decode(buffer);
 
     expect(buffer.equals(original)).toBe(true);
+  });
+});
+
+describe("decode keeps struct offsets within the file", () => {
+  it.each(passingImages)("%s", (image) => {
+    const buffer = fs.readFileSync(`${__dirname}/images/${image}`);
+    const setup = vi.spyOn(Struct.prototype, "_setup");
+
+    JPEG.decode(buffer);
+
+    const offsets = setup.mock.results.map((r) => r.value._currentOffset);
+    setup.mockRestore();
+
+    expect(offsets.length).toBeGreaterThan(0);
+    expect(Math.max(...offsets)).toBeLessThanOrEqual(buffer.length);
   });
 });
